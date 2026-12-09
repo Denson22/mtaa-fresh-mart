@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <!-- Makes the page fit phone screens -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mtaa Fresh Mart | Fresh groceries in Nairobi</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+
+  <style>
+    /* COLOURS: change them here and the whole site updates */
+    :root { --green:#14532d; --leaf:#e8f5e1; --mango:#ffb703; --tomato:#c92a2a; --ink:#17261c; --white:#fff; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    html { scroll-behavior:smooth; scroll-padding-top:70px; }
+    body { font-family:Figtree, Arial, sans-serif; color:var(--ink); background:var(--white); line-height:1.6; padding-bottom:80px; }
+    h1,h2,h3 { font-family:'Bricolage Grotesque', Arial, sans-serif; line-height:1.15; }
+    h2 { font-size:2rem; margin-bottom:16px; }
+    a { color:inherit; }
+
+    /* NAVIGATION: stays at the top while scrolling */
+    header { position:sticky; top:0; z-index:5; background:var(--green); color:var(--white); display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; padding:12px 20px; }
+    .logo { font:800 1.25rem 'Bricolage Grotesque', Arial, sans-serif; text-decoration:none; }
+    #menuBtn { background:none; border:2px solid var(--white); color:var(--white); border-radius:8px; padding:6px 12px; font-size:1rem; }
+    nav { display:none; width:100%; }
+    nav.open { display:block; }
+    nav a { display:block; padding:10px 0; text-decoration:none; }
+
+    /* AWNING: the striped market-stall roof */
+    .awning { height:34px; background:repeating-linear-gradient(90deg, var(--tomato) 0 40px, var(--white) 40px 80px); border-radius:0 0 20px 20px; }
+
+    section { padding:48px 20px; max-width:1000px; margin:auto; }
+    .hero { text-align:center; }
+    .hero h1 { font-size:clamp(2.4rem, 11vw, 4.5rem); color:var(--green); }
+    .hero p { font-size:1.15rem; margin:16px auto; max-width:500px; }
+    .produce { font-size:2.5rem; margin-top:20px; }
+
+    /* BUTTONS: shrink slightly when tapped */
+    .btn { display:inline-block; border:0; border-radius:50px; padding:12px 22px; margin:4px; font:600 1rem Figtree, Arial, sans-serif; text-decoration:none; cursor:pointer; background:var(--mango); color:var(--ink); transition:transform .15s; }
+    .btn:active { transform:scale(.94); }
+    .btn.dark { background:var(--green); color:var(--white); }
+
+    /* GRID: 2 products per row on phones, more on wide screens */
+    .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(145px, 1fr)); gap:12px; }
+    .product { background:var(--leaf); border-radius:16px; padding:16px 10px; text-align:center; }
+    .product span { font-size:3rem; display:block; }
+    .price { color:var(--tomato); font-weight:600; }
+
+    .services { list-style:none; }
+    .services li { padding:16px 0; border-bottom:2px dashed #b7d3b0; }
+
+    input, textarea { width:100%; padding:12px; margin-bottom:10px; border:2px solid #b7d3b0; border-radius:10px; font:inherit; }
+    footer { background:var(--green); color:var(--white); text-align:center; padding:32px 20px; }
+
+    /* FLOATING ORDER BUTTON */
+    #orderBtn { position:fixed; bottom:16px; right:16px; z-index:6; background:#25d366; box-shadow:0 4px 14px #0005; }
+    #toast { position:fixed; bottom:90px; left:16px; right:16px; z-index:7; background:var(--ink); color:var(--white); padding:14px; border-radius:12px; text-align:center; display:none; }
+
+    /* Wide screens: show the full menu */
+    @media (min-width:700px) {
+      #menuBtn { display:none; }
+      nav { display:flex; gap:22px; width:auto; }
+      nav.open { display:flex; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <a class="logo" href="#home">🥬 Mtaa Fresh Mart</a>
+    <button id="menuBtn" aria-expanded="false">☰ Menu</button>
+    <nav id="menu">
+      <a href="#home">Home</a>
+      <a href="#about">About</a>
+      <a href="#products">Products</a>
+      <a href="#services">Services</a>
+      <a href="#contact">Contact</a>
+    </nav>
+  </header>
+  <div class="awning"></div>
+
+  <section class="hero" id="home">
+    <h1>Fresh from the market to your mtaa</h1>
+    <p>Fruits, vegetables and daily essentials, delivered around Nairobi.</p>
+    <a class="btn dark" href="#products">Shop products</a>
+    <button class="btn" onclick="sendOrder()">Order on WhatsApp</button>
+    <div class="produce">🥑 🍅 🥭 🍌 🥕</div>
+  </section>
+
+  <section id="about">
+    <h2>About us</h2>
+    <p>Mtaa Fresh Mart is your friendly neighbourhood grocer. We work with farmers to bring Nairobi families fresh food at fair prices.</p>
+  </section>
+
+  <section id="products">
+    <h2>Our products</h2>
+    <p>Tap “Add” to build your order, then tap the green button.</p><br>
+    <div class="grid" id="productList"></div>
+    <br><button class="btn" onclick="clearBasket()">Clear order</button>
+  </section>
+
+  <section id="services">
+    <h2>Our services</h2>
+    <ul class="services">
+      <li><h3>🛵 Home delivery</h3>Delivery to nearby estates. The fee is confirmed when you order.</li>
+      <li><h3>📦 Weekly family box</h3>A mix of fresh produce prepared for you every week.</li>
+      <li><h3>🏨 Bulk supply</h3>Orders for schools, hotels and events.</li>
+    </ul>
+  </section>
+
+  <section id="contact">
+    <h2>Contact us</h2>
+    <p>📍 Example Street, Nairobi<br>🕗 Daily, 7am to 8pm<br>📞 +254 7XX XXX XXX (placeholder)</p><br>
+    <form id="contactForm">
+      <input id="name" placeholder="Your name" required>
+      <textarea id="message" rows="4" placeholder="Your message" required></textarea>
+      <button class="btn dark" type="submit">Send on WhatsApp</button>
+    </form>
+  </section>
+
+  <footer>
+    <h3>Mtaa Fresh Mart</h3>
+    <p>Fresh food, close to home.</p>
+    <p><a href="#home">Back to top</a></p>
+    <small>© <span id="year"></span> Mtaa Fresh Mart. A fictional business for learning.</small>
+  </footer>
+
+  <button class="btn" id="orderBtn" onclick="sendOrder()">💬 Order on WhatsApp</button>
+  <div id="toast" role="status"></div>
+
+  <script>
+    // ⚠️ PLACEHOLDER: replace with a real number, e.g. "2547" followed by 8 digits.
+    // No "+", no spaces, and no leading 0.
+    const WHATSAPP_NUMBER = "254XXXXXXXXX";
+
+    // PRODUCTS: [emoji, name, price in KSh]. Edit or add lines here.
+    const products = [
+      ["🍅", "Tomatoes (1kg)", 120],
+      ["🥬", "Sukuma wiki (bunch)", 30],
+      ["🧅", "Onions (1kg)", 140],
+      ["🥔", "Potatoes (2kg)", 200],
+      ["🥑", "Avocados (3)", 100],
+      ["🍌", "Bananas (dozen)", 150],
+      ["🥛", "Fresh milk (500ml)", 65],
+      ["🥚", "Eggs (tray)", 450]
+    ];
+    const basket = {};   // remembers quantities, e.g. {0: 2}
+
+    // Create one card for each product
+    products.forEach(function (p, i) {
+      document.getElementById("productList").innerHTML +=
+        `<div class="product"><span>${p[0]}</span><h3>${p[1]}</h3>
+         <p class="price">KSh ${p[2]}</p>
+         <button class="btn dark" onclick="addItem(${i})">Add</button></div>`;
+    });
+
+    // Show a short message at the bottom of the screen
+    let toastTimer;
+    function showToast(text) {
+      const t = document.getElementById("toast");
+      t.textContent = text;
+      t.style.display = "block";
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.style.display = "none", 3500);
+    }
+
+    function addItem(i) {
+      basket[i] = (basket[i] || 0) + 1;
+      showToast(`${products[i][1]} added (you have ${basket[i]})`);
+    }
+
+    function clearBasket() {
+      for (const i in basket) delete basket[i];
+      showToast("Your order is now empty");
+    }
+
+    // Open WhatsApp with a ready-typed message
+    function openWhatsApp(text) {
+      if (WHATSAPP_NUMBER.includes("X")) {
+        showToast("Demo mode: add a real WhatsApp number in the code to send messages.");
+        return;
+      }
+      window.location.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
+    }
+
+    // Build the order list and total
+    function sendOrder() {
+      let text = "Hello Mtaa Fresh Mart, I would like to order:\n";
+      let total = 0;
+      for (const i in basket) {
+        const cost = products[i][2] * basket[i];
+        text += `- ${basket[i]} x ${products[i][1]}: KSh ${cost}\n`;
+        total += cost;
+      }
+      text += total ? `Total: KSh ${total}` : "(please tell me what is available)";
+      openWhatsApp(text);
+    }
+
+    // Contact form sends through WhatsApp (no server needed)
+    document.getElementById("contactForm").addEventListener("submit", function (e) {
+      e.preventDefault();   // stops the page reloading
+      openWhatsApp(`Hello, I am ${document.getElementById("name").value}. ${document.getElementById("message").value}`);
+    });
+
+    // Mobile menu: open, and close after choosing a link
+    const menu = document.getElementById("menu");
+    const menuBtn = document.getElementById("menuBtn");
+    menuBtn.addEventListener("click", () => menuBtn.setAttribute("aria-expanded", menu.classList.toggle("open")));
+    menu.addEventListener("click", () => { menu.classList.remove("open"); menuBtn.setAttribute("aria-expanded", false); });
+
+    // Footer year updates automatically
+    document.getElementById("year").textContent = new Date().getFullYear();
+  </script>
+</body>
+</html>
